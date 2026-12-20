@@ -3,6 +3,7 @@
 #include "dbg.h"
 #include "trunner.h"
 
+/* Allocates and configures a runner; cfg.func is required. */
 int TRunner_init(TRunnerConfig cfg, TRunner **out)
 {
 	TRunner *raw = NULL;
@@ -28,12 +29,14 @@ error:
 	return 1;
 }
 
+/* Frees the runner; a running thread is not touched. NULL is a no-op. */
 int TRunner_destroy(TRunner *r)
 {
 	if (r == NULL) {
 		return 0;
 	}
 
+	/* Copy the name before freeing: it is only needed for logging. */
 	TRunnerConfig cfg = r->cfg;
 
 	free(r);
@@ -43,6 +46,7 @@ int TRunner_destroy(TRunner *r)
 	return 0;
 }
 
+/* Runs cfg.func on a new thread with arg; fails if one is already running. */
 int TRunner_start(TRunner *r, void *arg)
 {
 	if (r == NULL) {
@@ -60,6 +64,8 @@ error:
 	return 1;
 }
 
+/* Cancels the running thread; fails if none is running. Cancel-only (no
+ * join), so loops must not hold cleanup-sensitive state. */
 int TRunner_stop(TRunner *r)
 {
 	if (r == NULL) {

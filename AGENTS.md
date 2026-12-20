@@ -24,7 +24,7 @@ make install      # install static lib to $(PREFIX)/lib
 
 ## Code conventions
 
-- **Language/style:** C, tab indentation, no linter or formatter is configured — match the existing style of surrounding code.
+- **Language/style:** C, tab indentation, Allman braces, `char *p` pointer style; no linter or formatter is configured. Refactored modules also carry module- and function-level doc comments — follow the same pattern.
 - **Module pattern:** each module is `src/<name>.h` + `src/<name>.c` with:
   - `typedef struct Xxx { XxxConfig cfg; ... } Xxx;` where `XxxConfig` holds injected callbacks/parameters (dependency injection via function pointers is the norm everywhere)
   - `int Xxx_init(XxxConfig cfg, Xxx **out)` returning 0 on success / 1 on failure, `Xxx_destroy(Xxx *)`
@@ -41,16 +41,17 @@ make install      # install static lib to $(PREFIX)/lib
 
 - Test framework: `tests/minunit.h` (`mu_suite_start`, `mu_assert`, `mu_run_test`, `RUN_TESTS`). It `#undef`s NDEBUG.
 - Add a new test file as `tests/NN_name_tests.c` (NN = next free number, e.g. `06_...`) so the Makefile picks it up; run via `make tests`.
-- Existing coverage: models, nmea, trunner, gnss_pump, mixer. Mock thread/parse/pump behavior the way tests 03–05 do when testing loop modules.
+- Existing coverage: models, nmea, trunner, gnss_pump, mixer. `ublox_ingress` has no tests (hardware-dependent). Mock thread/parse/pump behavior the way tests 03–05 do when testing loop modules.
 
 ## CI expectations
 
-- PRs to `main`: `make check` (reports dangerous function usage — avoid `strcpy`, `strcat`, `sprintf`, `strtok`, etc. in `src/`) and `make tests` must pass.
+- PRs to `main`: `make check` (reports dangerous function usage — avoid `strcpy`, `strcat`, `sprintf`, `strtok`, etc. in `src/`) and `make tests` must pass. `make check` is informational (it only greps, never fails the build); `src/ublox_ingress.c` already trips it with `sprintf` — pre-existing, don't treat as a new violation.
 - Pushes to non-main branches: `make` must pass.
 - Keep both green; don't add dependencies CI doesn't install (`libatomic1`, `libudev-dev` on ubuntu-latest).
 
 ## Gotchas
 
 - Serial port is hardcoded to 9600 baud raw mode; `UBloxIngress_init` also writes all `PUBX,40` disable commands on startup.
-- NMEA speed is converted knots → km/h (`src/nmea.c`, `kmPERknot`); stdout format is `System|Lat|Long|Speed|Course`.
-- `GNSS_Data` uses `float` fields and `UTCTimeMs` is seconds-within-day (see `get_unix_seconds_without_date`); validation error codes live in `src/models.h`.
+- NMEA speed is converted knots → km/h (`src/nmea.c`, `KM_PER_KNOT` = 1.852); stdout format is `System|Lat|Long|Speed|Course`.
+- `GNSS_Data` uses `float` fields; `UTCTime` is seconds since midnight UTC and its fractional part holds hundredths of a second (`.47` = 470 ms, resolution 0.01 s; see `get_unix_seconds_without_date`). Validation error codes (`E_DATA_*`) live in `src/models.h`.
+- No destroy function stops threads: `TRunner_destroy` does not cancel a running thread, and `GNSSPump_destroy`/`Mixer_destroy` only free memory. Stop the runner (`TRunner_stop`) before destroying the module it runs, as `cmd/main.c` does; threads are never joined.

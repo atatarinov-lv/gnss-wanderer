@@ -79,7 +79,7 @@ Prints u-blox command strings with a valid NMEA checksum, ready to be written to
 ```sh
 bin/cmdfmt -gsv -gsa -vtg -zda         # shorthand for PUBX,40 disable commands
 bin/cmdfmt "PUBX,40,TXT,0,0,0,0,0,0"   # any command passes through verbatim
-# → $PUBX,40,GSV,0,0,0,0,0,0*4A
+# → $PUBX,40,GSV,0,0,0,0,0,0*59
 ```
 
 Shorthand flags: `-gsv`, `-gsa`, `-vtg`, `-zda` map to the corresponding `PUBX,40,...` disable commands.
@@ -94,7 +94,7 @@ make tests         # build + run
 VALGRIND="valgrind --error-exitcode=1" make tests   # run under valgrind
 ```
 
-Current coverage: models (validation, time conversion), nmea (splitting, all field parsers, GLL/GGA/RMC, checksum), trunner, gnss_pump, mixer.
+Current coverage: models (validation, time conversion), nmea (splitting, all field parsers, GLL/GGA/RMC, checksum), trunner, gnss_pump, mixer. `ublox_ingress` has no unit tests (it needs real hardware).
 
 ## CI
 

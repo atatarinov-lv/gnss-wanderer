@@ -13,7 +13,7 @@ char *test_validate_gnss_data() {
 	data.System = GPS;
 	mu_assert(validate_gnss_data(data) == E_DATA_INVALID_TIME, "should be E_GR_INVALID_TIMESTAMP");
 
-	data.UTCTimeMs = 1;
+	data.UTCTime = 1;
 	mu_assert(validate_gnss_data(data) == E_DATA_INVALID_LONGITUDE, "should be E_GR_INVALID_LONGITUDE");
 
 	data.Long = 1;

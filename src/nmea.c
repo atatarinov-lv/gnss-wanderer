@@ -147,7 +147,7 @@ int NMEA_parse_GLL(Sentence s, GNSS_Data *out) {
 
 	check(NMEA_parse_coordinate(s.words[1], &out->Lat) == 0, "could not parse latitude");
 	check(NMEA_parse_coordinate(s.words[3], &out->Long) == 0, "could not parse longitude");
-	check(NMEA_parse_time(s.words[5], &out->UTCTimeMs) == 0, "could not parse time");
+	check(NMEA_parse_time(s.words[5], &out->UTCTime) == 0, "could not parse time");
 
 	return 0;
 
@@ -164,7 +164,7 @@ int NMEA_parse_GGA(Sentence s, GNSS_Data *out) {
 	check(strlen(s.words[6]) == 1, "field quality is too long: \"%s\"", s.words[6]);
 	check(s.words[6][0] == '1' || s.words[6][0] == '2', "invalid quality: \"%s\"", s.words[6])
 
-	check(NMEA_parse_time(s.words[1], &out->UTCTimeMs) == 0, "could not parse time");
+	check(NMEA_parse_time(s.words[1], &out->UTCTime) == 0, "could not parse time");
 	check(NMEA_parse_coordinate(s.words[2], &out->Lat) == 0, "could not parse latitude");
 	check(NMEA_parse_coordinate(s.words[4], &out->Long) == 0, "could not parse longitude");
 
@@ -183,7 +183,7 @@ int NMEA_parse_RMC(Sentence s, GNSS_Data *out) {
 	check(strlen(s.words[2]) == 1, "field status is too long: \"%s\"", s.words[2]);
 	check(s.words[2][0] == 'A', "invalid status: \"%s\"", s.words[2])
 
-	check(NMEA_parse_time(s.words[1], &out->UTCTimeMs) == 0, "could not parse time");
+	check(NMEA_parse_time(s.words[1], &out->UTCTime) == 0, "could not parse time");
 	check(NMEA_parse_coordinate(s.words[3], &out->Lat) == 0, "could not parse latitude");
 	check(NMEA_parse_coordinate(s.words[5], &out->Long) == 0, "could not parse longitude");
 	check(NMEA_parse_knots(s.words[7], &out->Speed) == 0, "could not parse speed");

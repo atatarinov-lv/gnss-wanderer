@@ -188,7 +188,7 @@ char *test_NMEA_parse_GLL()
 
 	mu_assert(out.Lat == lat, "shoud be %f", lat);
 	mu_assert(out.Long == lon, "shoud be %f", lon);
-	mu_assert(out.UTCTimeMs == time, "shoud be %f", time);
+	mu_assert(out.UTCTime == time, "shoud be %f", time);
 
 	return NULL;
 }
@@ -230,7 +230,7 @@ char *test_NMEA_parse_GGA()
 
 	mu_assert(out.Lat == lat, "shoud be %f", lat);
 	mu_assert(out.Long == lon, "shoud be %f", lon);
-	mu_assert(out.UTCTimeMs == time, "shoud be %f", time);
+	mu_assert(out.UTCTime == time, "shoud be %f", time);
 
 	return NULL;
 }
@@ -276,7 +276,7 @@ char *test_NMEA_parse_RMC()
 
 	mu_assert(out.Lat == lat, "shoud be %f", lat);
 	mu_assert(out.Long == lon, "shoud be %f", lon);
-	mu_assert(out.UTCTimeMs == time, "shoud be %f", time);
+	mu_assert(out.UTCTime == time, "shoud be %f", time);
 	mu_assert(out.Speed == speed, "%f != %f", out.Speed, speed);
 	mu_assert(out.Course == course, "%f != %f", out.Course, course);
 

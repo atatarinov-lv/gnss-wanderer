@@ -77,8 +77,8 @@ void* Mixer_mix(void* data) {
 			continue;
 		}
 
-		if (currentUnixMs - d.UTCTimeMs > p->maxGnssDelay) {
-			log_warn("too long GNSS time gap: currentUnixMs: %.2f, gnss_UTCTimeMs: %.2f", currentUnixMs, d.UTCTimeMs);
+		if (currentUnixMs - d.UTCTime > p->maxGnssDelay) {
+			log_warn("too long GNSS time gap: currentUnixMs: %.2f, gnss_UTCTime: %.2f", currentUnixMs, d.UTCTime);
 		}
 
 		p->cfg.outputHandler(d);

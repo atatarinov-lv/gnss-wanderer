@@ -17,10 +17,10 @@ static int stop = 1;
 static GNSS_Data mocked_get_gnss_data() {
 	counter++;
 
-	float UTCTimeMs = counter;
+	float UTCTime = counter;
 
 	if (counter % 4 == 0) {
-		UTCTimeMs = get_unix_seconds_without_date(NULL);
+		UTCTime = get_unix_seconds_without_date(NULL);
 	}
 
 	GNSS_Data out = {
@@ -28,7 +28,7 @@ static GNSS_Data mocked_get_gnss_data() {
 		.Long = counter,
 		.Speed = counter,
 		.Course = counter,
-		.UTCTimeMs = UTCTimeMs,
+		.UTCTime = UTCTime,
 		.System = counter,
 	};
 

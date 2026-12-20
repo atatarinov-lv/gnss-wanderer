@@ -137,15 +137,15 @@ char *test_NMEA_parse_knots()
 	return NULL;
 }
 
-char *test_NMEA_parse_cource()
+char *test_NMEA_parse_course()
 {
 	float out;
 	float check = 77.52;
 
-	mu_assert(NMEA_parse_cource(NULL, &out) == 1, "NULL");
-	mu_assert(NMEA_parse_cource("fake", NULL) == 1, "NULL");
+	mu_assert(NMEA_parse_course(NULL, &out) == 1, "NULL");
+	mu_assert(NMEA_parse_course("fake", NULL) == 1, "NULL");
 
-	mu_assert(NMEA_parse_cource("77.52", &out) == 0, "should be OK");
+	mu_assert(NMEA_parse_course("77.52", &out) == 0, "should be OK");
 	mu_assert((int)(out * 1000000) == (int)(check * 1000000), "%f != %f", out, check);
 
 	return NULL;
@@ -336,7 +336,7 @@ char *all_tests()
 	mu_run_test(test_NMEA_parse_coordinate);
 	mu_run_test(test_NMEA_parse_time);
 	mu_run_test(test_NMEA_parse_knots);
-	mu_run_test(test_NMEA_parse_cource);
+	mu_run_test(test_NMEA_parse_course);
 	mu_run_test(test_NMEA_parse_GLL);
 	mu_run_test(test_NMEA_parse_GGA);
 	mu_run_test(test_NMEA_parse_RMC);

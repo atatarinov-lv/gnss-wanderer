@@ -9,20 +9,27 @@
 #include "ublox_ingress.h"
 #include "ublox_msg.h"
 
-#define cmd_buf_len 128
+/* Upper bound on the length of a command passed to UBloxIngress_write;
+ * the framed sentence ("$cmd*<checksum>\r\n") must fit in a buffer of
+ * this size. */
+#define CMD_BUF_LEN 128
 
-static int set_interface_attribs (int fd, int speed);
+static int set_interface_attribs(int fd, int speed);
 static int set_up_messages(UBloxIngress *ingress);
 
-int UBloxIngress_init(UBloxIngressConfig cfg, UBloxIngress **out) {
+/* Opens the port, sets raw 9600-baud line attributes, and configures the
+ * receiver's sentence output. cfg.portname is required. */
+int UBloxIngress_init(UBloxIngressConfig cfg, UBloxIngress **out)
+{
 	UBloxIngress *raw = NULL;
 
 	check(cfg.portname != NULL, "portname is NULL");
 
 	raw = calloc(1, sizeof(UBloxIngress));
 	check_mem(raw);
-	memset(raw->buf, 0, sizeof(raw->buf));
 
+	/* O_NOCTTY: never become the controlling terminal.
+	 * O_SYNC: writes go straight to the device, unbuffered. */
 	raw->fd = open(cfg.portname, O_RDWR | O_NOCTTY | O_SYNC);
 	check(raw->fd > 0, "error opening: %s", cfg.portname);
 	log_info("port opened");
@@ -45,22 +52,29 @@ error:
 	return 1;
 }
 
-int UBloxIngress_destroy(UBloxIngress *out) {
-	if (out == NULL) {
+/* Closes the port and frees the ingress; NULL is a no-op. */
+int UBloxIngress_destroy(UBloxIngress *ingress)
+{
+	if (ingress == NULL) {
 		return 0;
 	}
 
-	check(close(out->fd) == 0, "failed to close fd");
+	check(close(ingress->fd) == 0, "failed to close fd");
 	log_info("port closed");
 
-	free(out);
+	free(ingress);
 	log_info("ingress destroyed");
+
+	return 0;
 
 error:
 	return 1;
 }
 
-char* UBloxIngress_read(UBloxIngress *ingress) {
+/* Reads raw bytes into the internal buffer; returns the buffer (valid
+ * until the next read) or NULL on a failed read or a read of 0-1 bytes. */
+char *UBloxIngress_read(UBloxIngress *ingress)
+{
 	check(ingress != NULL, "ingress is NULL");
 
 	int n = read(ingress->fd, ingress->buf, sizeof(ingress->buf) - 1);
@@ -74,15 +88,18 @@ error:
 	return NULL;
 }
 
-int UBloxIngress_write(UBloxIngress *ingress, const char *cmd) {
+/* Writes cmd framed as "$cmd*<checksum>\r\n"; fails if ingress or cmd is
+ * NULL, cmd is empty, or cmd is too long to fit the framed sentence. */
+int UBloxIngress_write(UBloxIngress *ingress, const char *cmd)
+{
 	check(ingress != NULL, "ingress is NULL");
 	check(cmd != NULL, "command is NULL");
 
 	int size = strlen(cmd);
-	check(size > 0, "size < 0");
-	check(size < cmd_buf_len - 10 , "size > %d", cmd_buf_len - 10);
+	check(size > 0, "command is empty");
+	check(size < CMD_BUF_LEN - 10, "command is too long: %d bytes max", CMD_BUF_LEN - 10);
 
-	char real_command[cmd_buf_len];
+	char real_command[CMD_BUF_LEN];
 
 	sprintf(real_command, "$%s*%X\r\n", cmd, NMEA_checksum(cmd));
 
@@ -94,12 +111,16 @@ error:
 	return 1;
 }
 
+/* Puts the port in raw mode: bytes pass through untouched, no line
+ * editing, no signal characters, fixed speed. */
 static int set_interface_attribs(int fd, int speed)
 {
 	struct termios tty;
 	check(tcgetattr(fd, &tty) == 0, "error from tcgetattr");
 
-	log_info("tty: initial c_iflag: %lu", tty.c_iflag);
+	/* Raw input: no break/parity handling, no character translation,
+	 * no flow control. */
+	log_info("tty: initial c_iflag: %u", tty.c_iflag);
 	tty.c_iflag &= ~IGNBRK;
 	tty.c_iflag &= ~BRKINT;
 	tty.c_iflag &= ~IGNPAR;
@@ -116,16 +137,18 @@ static int set_interface_attribs(int fd, int speed)
 	#endif
 
 	tty.c_iflag &= ~IMAXBEL;
-	log_info("tty: tuned c_iflag: %lu", tty.c_iflag);
+	log_info("tty: tuned c_iflag: %u", tty.c_iflag);
 
-	log_info("tty: initial c_oflag: %lu", tty.c_oflag);
+	/* Raw output: send bytes as-is, no post-processing. */
+	log_info("tty: initial c_oflag: %u", tty.c_oflag);
 	tty.c_oflag &= ~OPOST;
-	log_info("tty: tuned c_oflag: %lu", tty.c_oflag);
+	log_info("tty: tuned c_oflag: %u", tty.c_oflag);
 
-	log_info("tty: initial c_lflag: %lu", tty.c_lflag);
+	/* No canonical mode (line buffering) and no signal characters. */
+	log_info("tty: initial c_lflag: %u", tty.c_lflag);
 	tty.c_lflag &= ~ISIG;
 	tty.c_lflag &= ~ICANON;
-	log_info("tty: tuned c_lflag: %lu", tty.c_lflag);
+	log_info("tty: tuned c_lflag: %u", tty.c_lflag);
 
 	cfsetospeed(&tty, speed);
 	cfsetispeed(&tty, speed);
@@ -140,7 +163,10 @@ error:
 	return 1;
 }
 
-static int set_up_messages(UBloxIngress *ingress) {
+/* Disables the receiver's PUBX sentence output (see ublox_msg.h) so the
+ * port only carries what the pipeline needs. */
+static int set_up_messages(UBloxIngress *ingress)
+{
 	const char *cmds[] = {
 		ublox_disable_GSA,
 		ublox_disable_GSV,
@@ -155,7 +181,7 @@ static int set_up_messages(UBloxIngress *ingress) {
 		const char *cmd = cmds[i];
 		log_info("command: %s", cmd);
 		check(UBloxIngress_write(ingress, cmd) == 0, "failed to write cmd: #%s", cmds[i]);
-	};
+	}
 
 	return 0;
 
